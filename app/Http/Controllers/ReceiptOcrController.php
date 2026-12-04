@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -158,6 +159,49 @@ class ReceiptOcrController extends Controller
             'extracted' => $this->extractReceiptData($rawText),
             'status' => 'Đã quét xong hóa đơn. Vui lòng kiểm tra và chỉnh sửa thông tin trước khi lưu giao dịch.',
         ]);
+    }
+
+    public function prepareTransaction(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:'.self::MIN_AMOUNT, 'max:'.self::MAX_AMOUNT],
+            'transaction_date' => ['required', 'date'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'amount.required' => 'Vui lòng nhập số tiền giao dịch.',
+            'amount.numeric' => 'Số tiền giao dịch phải là dạng số.',
+            'amount.min' => 'Số tiền giao dịch tối thiểu là '.number_format(self::MIN_AMOUNT, 0, ',', '.').'đ.',
+            'amount.max' => 'Số tiền giao dịch vượt quá giới hạn cho phép.',
+            'transaction_date.required' => 'Vui lòng chọn ngày giao dịch.',
+            'transaction_date.date' => 'Ngày giao dịch không hợp lệ.',
+            'description.max' => 'Nội dung ghi chú tối đa 1000 ký tự.',
+        ]);
+
+        $amountValue = (int) round((float) $validated['amount']);
+        $transactionDate = Carbon::parse($validated['transaction_date'], self::TIMEZONE)->toDateString();
+        $note = trim((string) ($validated['description'] ?? ''));
+
+        if ($note === '') {
+            $note = 'Chi tiêu quét từ hóa đơn';
+        }
+
+        $draft = [
+            'type' => 'expense',
+            'amount' => $amountValue,
+            'transaction_date' => $transactionDate,
+            'note' => $note,
+        ];
+
+        $request->session()->put('ocr_transaction_draft', $draft);
+
+        return redirect()
+            ->route('receipts.scan')
+            ->with('ocr_draft', $draft)
+            ->withInput($request->only(['amount', 'transaction_date', 'description']))
+            ->with(
+                'status',
+                'Đã chuẩn bị dữ liệu giao dịch (type: expense, amount: '.number_format($amountValue, 0, ',', '.').', transaction_date: '.$transactionDate.') vào session để sẵn sàng nối với form giao dịch.'
+            );
     }
 
     private function fail(?string $imageUrl, string $message): RedirectResponse
@@ -392,8 +436,6 @@ class ReceiptOcrController extends Controller
     /** Bỏ dấu tiếng Việt và viết thường để so khớp từ khóa kể cả khi OCR làm mất dấu. */
     private function fold(string $text): string
     {
-        $text = preg_replace('/\p{Mn}+/u', '', $text) ?? $text;
-
         return Str::lower(Str::ascii($text));
     }
 }
