@@ -33,6 +33,7 @@
             @php
                 $extracted = session('extracted', []);
                 $notes = $extracted['notes'] ?? [];
+                $draft = session('ocr_transaction_draft');
             @endphp
 
             @if (!empty($notes))
@@ -42,6 +43,16 @@
                             <li>{{ $note }}</li>
                         @endforeach
                     </ul>
+                </div>
+            @endif
+
+            @if (is_array($draft))
+                <div class="p-4 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-sm space-y-1">
+                    <div class="font-semibold">Dữ liệu nháp giao dịch đã lưu trong session (`ocr_transaction_draft`):</div>
+                    <div>Loại giao dịch (`type`): <strong>{{ $draft['type'] ?? 'expense' }}</strong></div>
+                    <div>Số tiền (`amount`): <strong>{{ number_format((int) ($draft['amount'] ?? 0), 0, ',', '.') }}</strong></div>
+                    <div>Ngày giao dịch (`transaction_date`): <strong>{{ $draft['transaction_date'] ?? '' }}</strong></div>
+                    <div>Ghi chú (`note`): <strong>{{ $draft['note'] ?? '' }}</strong></div>
                 </div>
             @endif
 
@@ -95,48 +106,60 @@
                         Dữ liệu dưới đây được bóc tách tự động bằng Regex (hoặc bạn có thể nhập tay trực tiếp nếu OCR chưa chuẩn).
                     </p>
 
-                    <div class="mt-4 space-y-4">
-                        <div>
-                            <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">
-                                Tổng số tiền (VNĐ)
-                            </label>
-                            <input
-                                id="amount"
-                                name="amount"
-                                type="number"
-                                value="{{ old('amount', $extracted['amount'] ?? '') }}"
-                                placeholder="Ví dụ: 125000"
-                                class="block w-full border-gray-300 rounded-md shadow-sm"
-                            >
-                        </div>
+                    <form method="POST" action="{{ route('receipts.prepare-transaction') }}">
+                        @csrf
+                        <div class="mt-4 space-y-4">
+                            <div>
+                                <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Tổng số tiền (VNĐ)
+                                </label>
+                                <input
+                                    id="amount"
+                                    name="amount"
+                                    type="number"
+                                    value="{{ old('amount', $extracted['amount'] ?? '') }}"
+                                    placeholder="Ví dụ: 125000"
+                                    class="block w-full border-gray-300 rounded-md shadow-sm"
+                                >
+                            </div>
 
-                        <div>
-                            <label for="transaction_date" class="block text-sm font-medium text-gray-700 mb-1">
-                                Ngày giao dịch
-                            </label>
-                            <input
-                                id="transaction_date"
-                                name="transaction_date"
-                                type="date"
-                                value="{{ old('transaction_date', $extracted['transaction_date'] ?? now('Asia/Ho_Chi_Minh')->toDateString()) }}"
-                                class="block w-full border-gray-300 rounded-md shadow-sm"
-                            >
-                        </div>
+                            <div>
+                                <label for="transaction_date" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Ngày giao dịch
+                                </label>
+                                <input
+                                    id="transaction_date"
+                                    name="transaction_date"
+                                    type="date"
+                                    value="{{ old('transaction_date', $extracted['transaction_date'] ?? now('Asia/Ho_Chi_Minh')->toDateString()) }}"
+                                    class="block w-full border-gray-300 rounded-md shadow-sm"
+                                >
+                            </div>
 
-                        <div>
-                            <label for="description" class="block text-sm font-medium text-gray-700 mb-1">
-                                Nội dung hóa đơn / Ghi chú
-                            </label>
-                            <input
-                                id="description"
-                                name="description"
-                                type="text"
-                                value="{{ old('description', $extracted['description'] ?? '') }}"
-                                placeholder="Nhập nội dung chi tiêu"
-                                class="block w-full border-gray-300 rounded-md shadow-sm"
-                            >
+                            <div>
+                                <label for="description" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Nội dung hóa đơn / Ghi chú
+                                </label>
+                                <input
+                                    id="description"
+                                    name="description"
+                                    type="text"
+                                    value="{{ old('description', $extracted['description'] ?? '') }}"
+                                    placeholder="Nhập nội dung chi tiêu"
+                                    class="block w-full border-gray-300 rounded-md shadow-sm"
+                                >
+                            </div>
+
+                            <div class="pt-2">
+                                <button
+                                    type="submit"
+                                    style="background-color: #4f46e5; color: #ffffff; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center;"
+                                >
+                                    Chuẩn bị dữ liệu giao dịch
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    </form>
 
                     @if (session('raw_text'))
                         <div class="mt-6">

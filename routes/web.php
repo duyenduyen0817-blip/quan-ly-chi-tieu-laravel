@@ -17,6 +17,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::get('/receipts/scan', [ReceiptOcrController::class, 'create'])->name('receipts.scan');
     Route::post('/receipts/scan', [ReceiptOcrController::class, 'scan'])->name('receipts.scan.process');
+    Route::post('/receipts/prepare-transaction', [ReceiptOcrController::class, 'prepareTransaction'])
+    ->name('receipts.prepare-transaction');
 });
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/test', function () {
