@@ -34,5 +34,8 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
-
+    'ocr' => [
+    'url' => env('OCR_API_URL', 'https://api.ocr.space/parse/image'),
+    'key' => env('OCR_API_KEY'),
+],
 ];
