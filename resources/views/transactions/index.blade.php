@@ -75,19 +75,6 @@
                         </select>
                     </div>
 
-                    <div id="category-field">
-                        <label class="block font-medium mb-1">Danh mục</label>
-                        <select name="category_id"
-                                class="w-full border-gray-300 rounded-md">
-                            <option value="">-- Chọn danh mục --</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}">
-                                    {{ $category->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
                     <div>
                         <label class="block font-medium mb-1">Số tiền (VNĐ)</label>
                         <input type="number" name="amount"
@@ -128,7 +115,6 @@
                                 <th class="p-3">Ngày</th>
                                 <th class="p-3">Loại</th>
                                 <th class="p-3">Ví</th>
-                                <th class="p-3">Danh mục</th>
                                 <th class="p-3">Số tiền</th>
                                 <th class="p-3">Ghi chú</th>
                             </tr>
@@ -159,10 +145,6 @@
                                         @endif
                                     </td>
 
-                                    <td class="p-3">
-                                        {{ $transaction->category->name ?? 'Không có' }}
-                                    </td>
-
                                     <td class="p-3 font-semibold">
                                         {{ number_format($transaction->amount, 0, ',', '.') }} đ
                                     </td>
@@ -173,7 +155,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="p-4 text-center text-gray-500">
+                                    <td colspan="5" class="p-4 text-center text-gray-500">
                                         Chưa có giao dịch nào.
                                     </td>
                                 </tr>
@@ -189,13 +171,11 @@
     <script>
         const typeSelect = document.getElementById('type');
         const toWalletField = document.getElementById('to-wallet-field');
-        const categoryField = document.getElementById('category-field');
 
         function updateFields() {
             const isTransfer = typeSelect.value === 'transfer';
 
             toWalletField.classList.toggle('hidden', !isTransfer);
-            categoryField.classList.toggle('hidden', isTransfer);
         }
 
         typeSelect.addEventListener('change', updateFields);
