@@ -5,8 +5,11 @@
             <div class="flex">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ Auth::check() ? route('dashboard') : url('/') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
+                    <a href="{{ Auth::check() ? route('dashboard') : url('/') }}" class="flex items-center gap-2">
+                        <x-application-logo class="block h-9 w-9" />
+                        <span class="text-lg font-extrabold bg-gradient-to-r from-orange-500 to-rose-500 bg-clip-text text-transparent">
+                            Sổ Thu Chi
+                        </span>
                     </a>
                 </div>
 
@@ -15,6 +18,12 @@
                     @auth
                         <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                             {{ __('Dashboard') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">
+                            {{ __('Ngân sách') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('recurring.index')" :active="request()->routeIs('recurring.*')">
+                            {{ __('Giao dịch định kỳ') }}
                         </x-nav-link>
                         @if (Route::has('receipts.scan'))
                             <x-nav-link :href="route('receipts.scan')" :active="request()->routeIs('receipts.scan')">
@@ -104,6 +113,12 @@
             @auth
                 <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                     {{ __('Dashboard') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">
+                    {{ __('Ngân sách') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('recurring.index')" :active="request()->routeIs('recurring.*')">
+                    {{ __('Giao dịch định kỳ') }}
                 </x-responsive-nav-link>
                 @if (Route::has('receipts.scan'))
                     <x-responsive-nav-link :href="route('receipts.scan')" :active="request()->routeIs('receipts.scan')">

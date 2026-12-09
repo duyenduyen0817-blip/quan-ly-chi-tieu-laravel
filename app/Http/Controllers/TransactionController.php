@@ -50,6 +50,13 @@ class TransactionController extends Controller
 
         $request->session()->forget('ocr_transaction_draft');
 
+        // Nhập từ Dashboard thì quay về Dashboard (mở đúng tháng của giao dịch vừa lưu)
+        if ($request->input('redirect_to') === 'dashboard') {
+            return redirect()
+                ->route('dashboard', ['month' => \Carbon\Carbon::parse($validated['transaction_date'])->format('Y-m')])
+                ->with('status', 'Đã lưu giao dịch thành công.');
+        }
+
         return redirect()
             ->route('transactions.create')
             ->with('status', 'Đã lưu giao dịch thành công.');
