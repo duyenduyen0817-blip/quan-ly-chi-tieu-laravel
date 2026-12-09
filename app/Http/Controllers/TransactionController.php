@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Models\Wallet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -44,7 +45,7 @@ class TransactionController extends Controller
     {
         $data = $request->validate([
             'type' => 'required|in:income,expense,transfer',
-            'wallet_id' => 'required|integer',
+            'wallet_id' => 'nullable|integer',
             'to_wallet_id' => 'nullable|integer',
             'category_id' => 'nullable|integer',
             'amount' => 'required|numeric|min:0.01',
@@ -54,9 +55,16 @@ class TransactionController extends Controller
 
         try {
             DB::transaction(function () use ($data) {
-                $wallet = Wallet::where('user_id', Auth::id())
-                    ->lockForUpdate()
-                    ->findOrFail($data['wallet_id']);
+                // Neu khong chon vi thi dung vi dau tien cua nguoi dung
+                $walletQuery = Wallet::where('user_id', Auth::id())->lockForUpdate();
+
+                $wallet = !empty($data['wallet_id'])
+                    ? $walletQuery->findOrFail($data['wallet_id'])
+                    : $walletQuery->orderBy('id')->first();
+
+                if (!$wallet) {
+                    throw new \Exception('Ban chua co vi nao, vui long tao vi truoc!');
+                }
 
                 $amount = $data['amount'];
 
@@ -111,6 +119,13 @@ class TransactionController extends Controller
         }
 
         $request->session()->forget('ocr_transaction_draft');
+
+        // Nhap tu Dashboard thi quay ve Dashboard (mo dung thang cua giao dich vua luu)
+        if ($request->input('redirect_to') === 'dashboard') {
+            return redirect()
+                ->route('dashboard', ['month' => Carbon::parse($data['transaction_date'])->format('Y-m')])
+                ->with('status', 'Đã lưu giao dịch thành công.');
+        }
 
         return redirect()->route('transactions.index')
             ->with('success', 'Them giao dich thanh cong!');

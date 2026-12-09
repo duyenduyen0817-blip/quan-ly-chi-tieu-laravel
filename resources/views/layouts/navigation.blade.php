@@ -3,12 +3,15 @@
         <div class="flex justify-between h-16">
 
             <!-- Logo va menu may tinh -->
-            <div class="flex items-center gap-8">
-                <a href="{{ route('dashboard') }}" class="text-xl font-bold text-blue-700">
-                    QUẢN LÝ CHI TIÊU
+            <div class="flex items-center gap-6">
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
+                    <x-application-logo class="block h-9 w-9" />
+                    <span class="text-lg font-extrabold bg-gradient-to-r from-orange-500 to-rose-500 bg-clip-text text-transparent">
+                        Sổ Thu Chi
+                    </span>
                 </a>
 
-                <div class="hidden sm:flex items-center gap-6">
+                <div class="hidden sm:flex items-center gap-5 text-sm">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         Dashboard
                     </x-nav-link>
@@ -18,7 +21,7 @@
                     </x-nav-link>
 
                     <x-nav-link :href="route('transactions.index')" :active="request()->routeIs('transactions.index')">
-                        Quản lý giao dịch
+                        Giao dịch
                     </x-nav-link>
 
                     <x-nav-link :href="route('transactions.create')" :active="request()->routeIs('transactions.create')">
@@ -27,6 +30,14 @@
 
                     <x-nav-link :href="route('receipts.scan')" :active="request()->routeIs('receipts.*')">
                         Quét hóa đơn
+                    </x-nav-link>
+
+                    <x-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">
+                        Ngân sách
+                    </x-nav-link>
+
+                    <x-nav-link :href="route('recurring.index')" :active="request()->routeIs('recurring.*')">
+                        Giao dịch định kỳ
                     </x-nav-link>
                 </div>
             </div>
@@ -89,7 +100,7 @@
             </x-responsive-nav-link>
 
             <x-responsive-nav-link :href="route('transactions.index')" :active="request()->routeIs('transactions.index')">
-                Quản lý giao dịch
+                Giao dịch
             </x-responsive-nav-link>
 
             <x-responsive-nav-link :href="route('transactions.create')" :active="request()->routeIs('transactions.create')">
@@ -98,6 +109,14 @@
 
             <x-responsive-nav-link :href="route('receipts.scan')" :active="request()->routeIs('receipts.*')">
                 Quét hóa đơn
+            </x-responsive-nav-link>
+
+            <x-responsive-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">
+                Ngân sách
+            </x-responsive-nav-link>
+
+            <x-responsive-nav-link :href="route('recurring.index')" :active="request()->routeIs('recurring.*')">
+                Giao dịch định kỳ
             </x-responsive-nav-link>
         </div>
 
