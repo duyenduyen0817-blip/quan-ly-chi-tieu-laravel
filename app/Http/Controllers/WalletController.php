@@ -34,7 +34,16 @@ class WalletController extends Controller
 
         $data['user_id'] = Auth::id();
 
-        Wallet::create($data);
+        $wallet = Wallet::create($data);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'data' => $wallet,
+                'id' => $wallet->id,
+                'name' => $wallet->name,
+                'message' => 'Them vi thanh cong!',
+            ], 201);
+        }
 
         return redirect()->back()
             ->with('success', 'Them vi thanh cong!');

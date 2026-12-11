@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
@@ -44,6 +44,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/wallets/{id}', [WalletController::class, 'destroy'])->name('wallets.destroy');
 
     // Giao dich
+        // Danh muc
+    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/create', [TransactionController::class, 'create'])->name('transactions.create');
     Route::post('/transactions', [TransactionController::class, 'store'])->name('transactions.store');
