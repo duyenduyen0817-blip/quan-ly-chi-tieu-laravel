@@ -1,463 +1,208 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quét hóa đơn bằng OCR</title>
-    <style>
-        body {
-            font-family: Figtree, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-            background-color: #f3f4f6;
-            margin: 0;
-            padding: 0 0 40px 0;
-            color: #111827;
-        }
-        .app-nav {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e5e7eb;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-        }
-        .app-nav-inner {
-            max-width: 1280px;
-            margin: 0 auto;
-            padding: 0 24px;
-            height: 64px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-        }
-        .app-nav-left {
-            display: flex;
-            align-items: center;
-            height: 100%;
-            gap: 32px;
-        }
-        .app-logo {
-            display: inline-flex;
-            align-items: center;
-            text-decoration: none;
-            color: #374151;
-            flex-shrink: 0;
-        }
-        .app-logo svg {
-            width: 32px;
-            height: 32px;
-            display: block;
-        }
-        .app-nav-links {
-            display: flex;
-            align-items: stretch;
-            height: 100%;
-            gap: 28px;
-        }
-        .app-nav-link {
-            display: inline-flex;
-            align-items: center;
-            padding: 0 4px;
-            font-size: 14px;
-            font-weight: 500;
-            color: #6b7280;
-            text-decoration: none;
-            border-bottom: 2px solid transparent;
-            transition: color 0.15s ease, border-color 0.15s ease;
-            white-space: nowrap;
-        }
-        .app-nav-link:hover {
-            color: #111827;
-            border-bottom-color: #d1d5db;
-        }
-        .app-nav-link.is-active {
-            color: #111827;
-            border-bottom-color: #4f46e5;
-            font-weight: 600;
-        }
-        .app-nav-right {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            flex-shrink: 0;
-        }
-        .app-user-name {
-            font-size: 14px;
-            font-weight: 500;
-            color: #374151;
-            white-space: nowrap;
-        }
-        .app-sub-link {
-            font-size: 13px;
-            font-weight: 500;
-            color: #4b5563;
-            text-decoration: none;
-            padding: 6px 10px;
-            border-radius: 6px;
-            border: 1px solid #e5e7eb;
-            background-color: #ffffff;
-            white-space: nowrap;
-        }
-        .app-sub-link:hover {
-            background-color: #f9fafb;
-            color: #111827;
-        }
-        .app-logout-btn {
-            font-size: 13px;
-            font-weight: 500;
-            color: #4b5563;
-            background-color: #f9fafb;
-            border: 1px solid #d1d5db;
-            padding: 6px 10px;
-            border-radius: 6px;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .app-logout-btn:hover {
-            background-color: #f3f4f6;
-            color: #111827;
-        }
-        .page-subhead {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e5e7eb;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        }
-        .page-subhead-inner {
-            max-width: 1280px;
-            margin: 0 auto;
-            padding: 20px 24px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .page-title {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 600;
-            line-height: 1.25;
-            color: #1f2937;
-        }
-        .container {
-            max-width: 1080px;
-            margin: 28px auto 0 auto;
-            padding: 0 16px;
-        }
-        h2 {
-            margin: 0 0 6px 0;
-            font-size: 18px;
-            font-weight: 600;
-            color: #111827;
-        }
-        .muted {
-            margin: 0;
-            font-size: 14px;
-            color: #4b5563;
-        }
-        .link-btn {
-            text-decoration: none;
-            background: #ffffff;
-            color: #374151;
-            border: 1px solid #d1d5db;
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-        }
-        .link-btn:hover {
-            background: #f9fafb;
-        }
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-top: 16px;
-        }
-        .card {
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-        }
-        .field {
-            margin-top: 14px;
-        }
-        label {
-            display: block;
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 6px;
-            color: #374151;
-        }
-        input[type="text"],
-        input[type="number"],
-        input[type="date"],
-        input[type="file"],
-        textarea {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 10px 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            font-size: 14px;
-            background: #ffffff;
-            color: #111827;
-        }
-        textarea {
-            font-family: Consolas, monospace;
-            font-size: 12px;
-            background: #f9fafb;
-        }
-        .btn-blue {
-            margin-top: 16px;
-            background: #2563eb;
-            color: #ffffff;
-            border: none;
-            padding: 10px 18px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .btn-blue:hover {
-            background: #1d4ed8;
-        }
-        .btn-indigo {
-            margin-top: 16px;
-            background: #4f46e5;
-            color: #ffffff;
-            border: none;
-            padding: 10px 18px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .btn-indigo:hover {
-            background: #4338ca;
-        }
-        .alert {
-            padding: 12px 14px;
-            border-radius: 8px;
-            margin-bottom: 14px;
-            font-size: 14px;
-        }
-        .alert-success {
-            background: #ecfdf5;
-            border: 1px solid #a7f3d0;
-            color: #065f46;
-        }
-        .alert-warning {
-            background: #fffbeb;
-            border: 1px solid #fde68a;
-            color: #92400e;
-        }
-        .alert-error {
-            background: #fef2f2;
-            border: 1px solid #fecaca;
-            color: #991b1b;
-        }
-        .alert-info {
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            color: #1e40af;
-        }
-        .preview-img {
-            margin-top: 16px;
-            max-height: 320px;
-            max-width: 100%;
-            border-radius: 8px;
-            border: 1px solid #e5e7eb;
-        }
-        @media (max-width: 768px) {
-            .app-nav-inner {
-                height: auto;
-                padding: 12px 16px;
-                flex-wrap: wrap;
-            }
-            .app-nav-left {
-                height: auto;
-                gap: 16px;
-                flex-wrap: wrap;
-            }
-            .app-nav-links {
-                height: auto;
-                gap: 16px;
-                flex-wrap: wrap;
-            }
-            .app-nav-link {
-                padding: 6px 2px;
-            }
-            .grid-2 {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
-</head>
-<body>
-    <nav class="app-nav">
-        <div class="app-nav-inner">
-            <div class="app-nav-left">
-                <a class="app-logo" href="{{ url('/dashboard') }}" title="Trang chủ">
-                    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M6 10.5L18 4L30 10.5V25.5L18 32L6 25.5V10.5Z" stroke="#1f2937" stroke-width="2.2" stroke-linejoin="round"/>
-                        <path d="M12 15.5L18 19L24 15.5" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M18 19V27" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/>
-                    </svg>
-                </a>
+<x-app-layout>
+    @php
+        $extracted = session('extracted', []);
+        $notes = is_array($extracted['notes'] ?? null) ? $extracted['notes'] : [];
+        $draft = session('ocr_transaction_draft');
+        $maxMb = round(((int) config('services.ocr.max_kb', 1024)) / 1024, 1);
+    @endphp
 
-                <div class="app-nav-links">
-                    <a class="app-nav-link" href="{{ url('/dashboard') }}">Bảng điều khiển</a>
-                    <a class="app-nav-link is-active" href="{{ route('receipts.scan') }}">Quét hóa đơn</a>
-                    <a class="app-nav-link" href="{{ route('transactions.create') }}">Tạo giao dịch</a>
+    <x-slot name="header">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="h-11 w-11 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="font-extrabold text-xl text-gray-900 leading-tight">
+                        Quét hóa đơn bằng OCR
+                    </h2>
+                    <p class="text-sm text-gray-500">
+                        Tải ảnh hóa đơn, bóc tách tự động và chuyển nhanh sang form giao dịch
+                    </p>
                 </div>
             </div>
 
-            <div class="app-nav-right">
-                @auth
-                    <span class="app-user-name">{{ Auth::user()->name }}</span>
-                    <a class="app-sub-link" href="{{ url('/profile') }}">Hồ sơ</a>
-                    <form method="POST" action="{{ route('logout') }}" style="margin: 0;">
-                        @csrf
-                        <button type="submit" class="app-logout-btn">Đăng xuất</button>
-                    </form>
-                @endauth
-            </div>
+            <a href="{{ route('transactions.create') }}"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
+                <span>Tới form tạo giao dịch →</span>
+            </a>
         </div>
-    </nav>
+    </x-slot>
 
-    <header class="page-subhead">
-        <div class="page-subhead-inner">
-            <h1 class="page-title">Quét hóa đơn bằng OCR</h1>
-            <a class="link-btn" href="{{ route('transactions.create') }}">Tới form tạo giao dịch →</a>
-        </div>
-    </header>
+    <div class="py-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @if (session('status'))
+                <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-4 text-sm font-medium text-emerald-800 shadow-sm">
+                    {{ session('status') }}
+                </div>
+            @endif
 
-    <div class="container">
-        @if (session('status'))
-            <div class="alert alert-success">{{ session('status') }}</div>
-        @endif
+            @if (session('warning'))
+                <div class="rounded-2xl bg-amber-50 border border-amber-200 px-5 py-4 text-sm font-medium text-amber-900 shadow-sm">
+                    {{ session('warning') }}
+                </div>
+            @endif
 
-        @if (session('warning'))
-            <div class="alert alert-warning">{{ session('warning') }}</div>
-        @endif
+            @if ($errors->any())
+                <div class="rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm text-rose-800 shadow-sm">
+                    <div class="font-bold mb-1">Vui lòng kiểm tra lại:</div>
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-        @if ($errors->any())
-            <div class="alert alert-error">
-                <ul style="margin: 0; padding-left: 18px;">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+            @if (!empty($notes))
+                <div class="rounded-2xl bg-amber-50 border border-amber-200 px-5 py-4 text-sm text-amber-900 shadow-sm">
+                    <div class="font-bold mb-1">Lưu ý bóc tách OCR:</div>
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach ($notes as $note)
+                            <li>{{ $note }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-        @php
-            $extracted = session('extracted', []);
-            $notes = is_array($extracted['notes'] ?? null) ? $extracted['notes'] : [];
-            $draft = session('ocr_transaction_draft');
-            $maxMb = round(((int) config('services.ocr.max_kb', 1024)) / 1024, 1);
-        @endphp
-
-        @if (!empty($notes))
-            <div class="alert alert-warning">
-                <ul style="margin: 0; padding-left: 18px;">
-                    @foreach ($notes as $note)
-                        <li>{{ $note }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        @if (is_array($draft))
-            <div class="alert alert-info">
-                <div style="font-weight: 600; margin-bottom: 6px;">Dữ liệu nháp giao dịch đã lưu trong session (ocr_transaction_draft):</div>
-                <div>Loại giao dịch (type): <strong>{{ $draft['type'] ?? 'expense' }}</strong></div>
-                <div>Số tiền (amount): <strong>{{ number_format((int) ($draft['amount'] ?? 0), 0, ',', '.') }}</strong></div>
-                <div>Ngày giao dịch (transaction_date): <strong>{{ $draft['transaction_date'] ?? '' }}</strong></div>
-                <div>Ghi chú (note): <strong>{{ $draft['note'] ?? '' }}</strong></div>
-            </div>
-        @endif
-
-        <div class="grid-2">
-            <div class="card">
-                <h2>1. Tải ảnh hóa đơn</h2>
-                <p class="muted">Hỗ trợ JPG, JPEG, PNG, WEBP — dung lượng tối đa {{ $maxMb }} MB.</p>
-
-                <form action="{{ route('receipts.scan.process') }}" method="POST" enctype="multipart/form-data">
-                    @csrf
-
-                    <div class="field">
-                        <label for="receipt">Chọn ảnh hóa đơn</label>
-                        <input
-                            id="receipt"
-                            name="receipt"
-                            type="file"
-                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                            required
-                        >
+            @if (is_array($draft))
+                <div class="rounded-2xl bg-gradient-to-r from-sky-50 to-indigo-50 border border-sky-200 px-5 py-4 text-sm text-sky-950 shadow-sm space-y-1">
+                    <div class="font-bold text-sky-900">
+                        ✨ Dữ liệu nháp giao dịch đã lưu trong session (ocr_transaction_draft):
                     </div>
+                    <div>Loại giao dịch (type): <strong>{{ $draft['type'] ?? 'expense' }}</strong></div>
+                    <div>Số tiền (amount): <strong class="text-rose-600">{{ number_format((int) ($draft['amount'] ?? 0), 0, ',', '.') }} đ</strong></div>
+                    <div>Ngày giao dịch (transaction_date): <strong>{{ $draft['transaction_date'] ?? '' }}</strong></div>
+                    <div>Ghi chú (note): <strong>{{ $draft['note'] ?? '' }}</strong></div>
+                </div>
+            @endif
 
-                    <button type="submit" class="btn-blue">Quét hóa đơn</button>
-                </form>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Bước 1: Tải ảnh hóa đơn -->
+                <div class="bg-white rounded-2xl border border-gray-200/80 shadow-md overflow-hidden flex flex-col">
+                    <div class="h-2 bg-gradient-to-r from-blue-500 to-cyan-500"></div>
+                    <div class="p-6 sm:p-7 flex-1">
+                        <div class="flex items-center gap-2.5 mb-1">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-100 text-blue-700 text-xs font-extrabold">
+                                1
+                            </span>
+                            <h3 class="text-lg font-bold text-gray-900">Tải ảnh hóa đơn</h3>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-5">
+                            Hỗ trợ JPG, JPEG, PNG, WEBP — dung lượng tối đa <strong class="text-gray-700">{{ $maxMb }} MB</strong>.
+                        </p>
 
-                @if (session('image_url'))
-                    <div>
-                        <p style="font-size: 14px; font-weight: 600; margin-top: 18px; margin-bottom: 6px;">Ảnh hóa đơn đã tải lên:</p>
-                        <img src="{{ session('image_url') }}" alt="Ảnh hóa đơn" class="preview-img">
+                        <form action="{{ route('receipts.scan.process') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                            @csrf
+
+                            <div>
+                                <label for="receipt" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Chọn ảnh hóa đơn
+                                </label>
+                                <input
+                                    id="receipt"
+                                    name="receipt"
+                                    type="file"
+                                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                    required
+                                    class="block w-full text-sm text-gray-700 border border-gray-300 rounded-xl p-2.5 bg-blue-50/40 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer"
+                                >
+                            </div>
+
+                            <button type="submit"
+                                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
+                                Quét hóa đơn
+                            </button>
+                        </form>
+
+                        @if (session('image_url'))
+                            <div class="mt-6 pt-5 border-t border-gray-100">
+                                <p class="text-sm font-bold text-gray-700 mb-2.5">Ảnh hóa đơn đã tải lên:</p>
+                                <img src="{{ session('image_url') }}" alt="Ảnh hóa đơn"
+                                     class="max-h-80 max-w-full rounded-xl border border-gray-200 shadow-sm object-contain">
+                            </div>
+                        @endif
                     </div>
-                @endif
-            </div>
+                </div>
 
-            <div class="card">
-                <h2>2. Kiểm tra &amp; chỉnh sửa thông tin giao dịch</h2>
-                <p class="muted">Dữ liệu dưới đây được bóc tách tự động bằng Regex (hoặc bạn có thể nhập tay trực tiếp nếu OCR chưa chuẩn).</p>
+                <!-- Bước 2: Kiểm tra & chỉnh sửa thông tin giao dịch -->
+                <div class="bg-white rounded-2xl border border-gray-200/80 shadow-md overflow-hidden flex flex-col">
+                    <div class="h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+                    <div class="p-6 sm:p-7 flex-1">
+                        <div class="flex items-center gap-2.5 mb-1">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">
+                                2
+                            </span>
+                            <h3 class="text-lg font-bold text-gray-900">Kiểm tra &amp; chỉnh sửa thông tin giao dịch</h3>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-5">
+                            Dữ liệu dưới đây được bóc tách tự động bằng Regex (hoặc bạn có thể nhập tay trực tiếp nếu OCR chưa chuẩn).
+                        </p>
 
-                <form method="POST" action="{{ route('receipts.prepare-transaction') }}">
-                    @csrf
+                        <form method="POST" action="{{ route('receipts.prepare-transaction') }}" class="space-y-4">
+                            @csrf
 
-                    <div class="field">
-                        <label for="amount">Tổng số tiền (VNĐ)</label>
-                        <input
-                            id="amount"
-                            name="amount"
-                            type="number"
-                            value="{{ old('amount', $extracted['amount'] ?? '') }}"
-                            placeholder="Ví dụ: 125000"
-                        >
+                            <div>
+                                <label for="amount" class="block text-sm font-bold text-gray-700 mb-1.5">
+                                    Tổng số tiền (VNĐ)
+                                </label>
+                                <input
+                                    id="amount"
+                                    name="amount"
+                                    type="number"
+                                    value="{{ old('amount', $extracted['amount'] ?? '') }}"
+                                    placeholder="Ví dụ: 125000"
+                                    class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-2.5 px-3.5 shadow-sm font-semibold"
+                                >
+                            </div>
+
+                            <div>
+                                <label for="transaction_date" class="block text-sm font-bold text-gray-700 mb-1.5">
+                                    Ngày giao dịch
+                                </label>
+                                <input
+                                    id="transaction_date"
+                                    name="transaction_date"
+                                    type="date"
+                                    value="{{ old('transaction_date', $extracted['transaction_date'] ?? now('Asia/Ho_Chi_Minh')->toDateString()) }}"
+                                    class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-2.5 px-3.5 shadow-sm"
+                                >
+                            </div>
+
+                            <div>
+                                <label for="description" class="block text-sm font-bold text-gray-700 mb-1.5">
+                                    Nội dung hóa đơn / Ghi chú
+                                </label>
+                                <input
+                                    id="description"
+                                    name="description"
+                                    type="text"
+                                    value="{{ old('description', $extracted['description'] ?? '') }}"
+                                    placeholder="Nhập nội dung chi tiêu"
+                                    class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-2.5 px-3.5 shadow-sm"
+                                >
+                            </div>
+
+                            <button type="submit"
+                                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
+                                Chuẩn bị dữ liệu giao dịch
+                            </button>
+                        </form>
+
+                        @if (session('raw_text'))
+                            <div class="mt-6 pt-5 border-t border-gray-100">
+                                <label for="raw_text" class="block text-sm font-bold text-gray-700 mb-1.5">
+                                    Văn bản thô OCR đọc được
+                                </label>
+                                <textarea id="raw_text" rows="6" readonly
+                                          class="w-full rounded-xl border-gray-300 bg-slate-50 text-gray-800 font-mono text-xs p-3 shadow-inner">{{ session('raw_text') }}</textarea>
+                            </div>
+                        @endif
                     </div>
-
-                    <div class="field">
-                        <label for="transaction_date">Ngày giao dịch</label>
-                        <input
-                            id="transaction_date"
-                            name="transaction_date"
-                            type="date"
-                            value="{{ old('transaction_date', $extracted['transaction_date'] ?? now('Asia/Ho_Chi_Minh')->toDateString()) }}"
-                        >
-                    </div>
-
-                    <div class="field">
-                        <label for="description">Nội dung hóa đơn / Ghi chú</label>
-                        <input
-                            id="description"
-                            name="description"
-                            type="text"
-                            value="{{ old('description', $extracted['description'] ?? '') }}"
-                            placeholder="Nhập nội dung chi tiêu"
-                        >
-                    </div>
-
-                    <button type="submit" class="btn-indigo">Chuẩn bị dữ liệu giao dịch</button>
-                </form>
-
-                @if (session('raw_text'))
-                    <div class="field">
-                        <label for="raw_text">Văn bản thô OCR đọc được</label>
-                        <textarea id="raw_text" rows="6" readonly>{{ session('raw_text') }}</textarea>
-                    </div>
-                @endif
+                </div>
             </div>
         </div>
     </div>
-</body>
-</html>         
+</x-app-layout>

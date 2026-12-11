@@ -1,259 +1,4 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tạo giao dịch</title>
-    <style>
-        body {
-            font-family: Figtree, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-            background-color: #f3f4f6;
-            margin: 0;
-            padding: 0 0 40px 0;
-            color: #111827;
-        }
-        .app-nav {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e5e7eb;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-        }
-        .app-nav-inner {
-            max-width: 1280px;
-            margin: 0 auto;
-            padding: 0 24px;
-            height: 64px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-        }
-        .app-nav-left {
-            display: flex;
-            align-items: center;
-            height: 100%;
-            gap: 32px;
-        }
-        .app-logo {
-            display: inline-flex;
-            align-items: center;
-            text-decoration: none;
-            color: #374151;
-            flex-shrink: 0;
-        }
-        .app-logo svg {
-            width: 32px;
-            height: 32px;
-            display: block;
-        }
-        .app-nav-links {
-            display: flex;
-            align-items: stretch;
-            height: 100%;
-            gap: 28px;
-        }
-        .app-nav-link {
-            display: inline-flex;
-            align-items: center;
-            padding: 0 4px;
-            font-size: 14px;
-            font-weight: 500;
-            color: #6b7280;
-            text-decoration: none;
-            border-bottom: 2px solid transparent;
-            transition: color 0.15s ease, border-color 0.15s ease;
-            white-space: nowrap;
-        }
-        .app-nav-link:hover {
-            color: #111827;
-            border-bottom-color: #d1d5db;
-        }
-        .app-nav-link.is-active {
-            color: #111827;
-            border-bottom-color: #4f46e5;
-            font-weight: 600;
-        }
-        .app-nav-right {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            flex-shrink: 0;
-        }
-        .app-user-name {
-            font-size: 14px;
-            font-weight: 500;
-            color: #374151;
-            white-space: nowrap;
-        }
-        .app-sub-link {
-            font-size: 13px;
-            font-weight: 500;
-            color: #4b5563;
-            text-decoration: none;
-            padding: 6px 10px;
-            border-radius: 6px;
-            border: 1px solid #e5e7eb;
-            background-color: #ffffff;
-            white-space: nowrap;
-        }
-        .app-sub-link:hover {
-            background-color: #f9fafb;
-            color: #111827;
-        }
-        .app-logout-btn {
-            font-size: 13px;
-            font-weight: 500;
-            color: #4b5563;
-            background-color: #f9fafb;
-            border: 1px solid #d1d5db;
-            padding: 6px 10px;
-            border-radius: 6px;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .app-logout-btn:hover {
-            background-color: #f3f4f6;
-            color: #111827;
-        }
-        .page-subhead {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e5e7eb;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        }
-        .page-subhead-inner {
-            max-width: 1280px;
-            margin: 0 auto;
-            padding: 20px 24px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .page-title {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 600;
-            line-height: 1.25;
-            color: #1f2937;
-        }
-        .container {
-            max-width: 880px;
-            margin: 28px auto 0 auto;
-            padding: 0 20px;
-        }
-        .back-link {
-            text-decoration: none;
-            background: #ffffff;
-            color: #374151;
-            border: 1px solid #d1d5db;
-            padding: 9px 14px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            display: inline-block;
-        }
-        .back-link:hover {
-            background: #f9fafb;
-        }
-        .card {
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 14px;
-            padding: 32px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-        }
-        .field {
-            margin-bottom: 20px;
-        }
-        label {
-            display: block;
-            font-size: 15px;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #374151;
-        }
-        input, select {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 12px 14px;
-            border: 1px solid #d1d5db;
-            border-radius: 10px;
-            font-size: 15px;
-            background: #ffffff;
-            color: #111827;
-        }
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-        .actions {
-            margin-top: 24px;
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .submit-btn {
-            background: #4f46e5;
-            color: #ffffff;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .submit-btn:hover {
-            background: #4338ca;
-        }
-        .alert-success {
-            background: #ecfdf5;
-            border: 1px solid #a7f3d0;
-            color: #065f46;
-            padding: 14px 16px;
-            border-radius: 10px;
-            font-size: 15px;
-            margin-bottom: 18px;
-        }
-        .alert-error {
-            background: #fef2f2;
-            border: 1px solid #fecaca;
-            color: #991b1b;
-            padding: 14px 16px;
-            border-radius: 10px;
-            font-size: 15px;
-            margin-bottom: 18px;
-        }
-        @media (max-width: 768px) {
-            .app-nav-inner {
-                height: auto;
-                padding: 12px 16px;
-                flex-wrap: wrap;
-            }
-            .app-nav-left {
-                height: auto;
-                gap: 16px;
-                flex-wrap: wrap;
-            }
-            .app-nav-links {
-                height: auto;
-                gap: 16px;
-                flex-wrap: wrap;
-            }
-            .app-nav-link {
-                padding: 6px 2px;
-            }
-        }
-        @media (max-width: 640px) {
-            .grid-2 {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
-</head>
-<body>
+<x-app-layout>
     @php
         $draftData = is_array($draft ?? null) ? $draft : [];
         $defaultType = old('type', $draftData['type'] ?? 'expense');
@@ -264,108 +9,161 @@
         $defaultCategoryId = old('category_id', '');
     @endphp
 
-    <nav class="app-nav">
-        <div class="app-nav-inner">
-            <div class="app-nav-left">
-                <a class="app-logo" href="{{ url('/dashboard') }}" title="Trang chủ">
-                    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M6 10.5L18 4L30 10.5V25.5L18 32L6 25.5V10.5Z" stroke="#1f2937" stroke-width="2.2" stroke-linejoin="round"/>
-                        <path d="M12 15.5L18 19L24 15.5" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M18 19V27" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/>
+    <x-slot name="header">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="h-11 w-11 rounded-xl bg-gradient-to-br from-orange-500 via-rose-500 to-indigo-600 text-white flex items-center justify-center shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
                     </svg>
-                </a>
-
-                <div class="app-nav-links">
-                    <a class="app-nav-link" href="{{ url('/dashboard') }}">Bảng điều khiển</a>
-                    <a class="app-nav-link" href="{{ route('receipts.scan') }}">Quét hóa đơn</a>
-                    <a class="app-nav-link is-active" href="{{ route('transactions.create') }}">Tạo giao dịch</a>
+                </div>
+                <div>
+                    <h2 class="font-extrabold text-xl text-gray-900 leading-tight">
+                        Thêm giao dịch
+                    </h2>
+                    <p class="text-sm text-gray-500">
+                        Ghi nhận khoản thu hoặc chi, cập nhật nhanh từ dữ liệu quét hóa đơn OCR
+                    </p>
                 </div>
             </div>
 
-            <div class="app-nav-right">
-                @auth
-                    <span class="app-user-name">{{ Auth::user()->name }}</span>
-                    <a class="app-sub-link" href="{{ url('/profile') }}">Hồ sơ</a>
-                    <form method="POST" action="{{ route('logout') }}" style="margin: 0;">
-                        @csrf
-                        <button type="submit" class="app-logout-btn">Đăng xuất</button>
-                    </form>
-                @endauth
-            </div>
+            <a href="{{ route('receipts.scan') }}"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
+                <span>← Quét hóa đơn OCR</span>
+            </a>
         </div>
-    </nav>
+    </x-slot>
 
-    <header class="page-subhead">
-        <div class="page-subhead-inner">
-            <h1 class="page-title">Tạo giao dịch</h1>
-            <a class="back-link" href="{{ url('/receipts/scan') }}">← Quay lại quét hóa đơn</a>
-        </div>
-    </header>
+    <div class="py-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @if (!empty($draftData))
+                <div class="rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 px-5 py-3.5 text-sm text-amber-900 flex items-center justify-between gap-3 shadow-sm">
+                    <span>✨ Đã điền sẵn dữ liệu nháp từ hóa đơn OCR. Kiểm tra lại trước khi lưu.</span>
+                </div>
+            @endif
 
-    <div class="container">
-        @if (session('status'))
-            <div class="alert-success">{{ session('status') }}</div>
-        @endif
+            @if (session('status'))
+                <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-4 text-sm font-medium text-emerald-800 shadow-sm">
+                    {{ session('status') }}
+                </div>
+            @endif
 
-        @if ($errors->any())
-            <div class="alert-error">
-                <ul style="margin: 0; padding-left: 18px;">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+            @if ($errors->any())
+                <div class="rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm text-rose-800 shadow-sm">
+                    <div class="font-bold mb-1">Vui lòng kiểm tra lại thông tin:</div>
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-md overflow-hidden">
+                <div class="h-2 bg-gradient-to-r from-orange-500 via-rose-500 to-indigo-600"></div>
+
+                <form action="{{ route('transactions.store') }}" method="POST" class="p-6 sm:p-8 space-y-6">
+                    @csrf
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                            <label for="type" class="block text-sm font-bold text-gray-700 mb-2">
+                                Loại giao dịch
+                            </label>
+                            <select id="type" name="type" required
+                                    class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
+                                <option value="expense" @selected($defaultType === 'expense')>Chi tiêu (expense)</option>
+                                <option value="income" @selected($defaultType === 'income')>Thu nhập (income)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="amount" class="block text-sm font-bold text-gray-700 mb-2">
+                                Số tiền (VNĐ)
+                            </label>
+                            <input id="amount" name="amount" type="number" step="any" min="1"
+                                   value="{{ $defaultAmount }}" placeholder="Ví dụ: 125000" required
+                                   class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm font-semibold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                            <label for="transaction_date" class="block text-sm font-bold text-gray-700 mb-2">
+                                Ngày giao dịch
+                            </label>
+                            <input id="transaction_date" name="transaction_date" type="date"
+                                   value="{{ $defaultDate }}" required
+                                   class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
+                        </div>
+
+                        <div>
+                            <label for="note" class="block text-sm font-bold text-gray-700 mb-2">
+                                Ghi chú
+                            </label>
+                            <input id="note" name="note" type="text"
+                                   value="{{ $defaultNote }}" placeholder="Nhập nội dung thu/chi..."
+                                   class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-gray-100">
+                        <div>
+                            <label for="wallet_id" class="block text-sm font-bold text-gray-700 mb-2">
+                                Ví (wallet_id)
+                            </label>
+                            @if (!empty($wallets))
+                                <select id="wallet_id" name="wallet_id"
+                                        class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
+                                    <option value="">-- Chọn ví --</option>
+                                    @foreach ($wallets as $wallet)
+                                        <option value="{{ $wallet->id }}" @selected((string) $defaultWalletId === (string) $wallet->id)>
+                                            {{ $wallet->name }} (#{{ $wallet->id }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <input id="wallet_id" name="wallet_id" type="number" min="1"
+                                       value="{{ $defaultWalletId }}" placeholder="Nhập ID ví"
+                                       class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
+                            @endif
+                        </div>
+
+                        <div>
+                            <label for="category_id" class="block text-sm font-bold text-gray-700 mb-2">
+                                Danh mục (category_id)
+                            </label>
+                            @if (!empty($categories))
+                                <select id="category_id" name="category_id"
+                                        class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
+                                    <option value="">-- Chọn danh mục --</option>
+                                    @foreach ($categories as $category)
+                                        <option value="{{ $category->id }}" @selected((string) $defaultCategoryId === (string) $category->id)>
+                                            {{ $category->name }} (#{{ $category->id }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <input id="category_id" name="category_id" type="number" min="1"
+                                       value="{{ $defaultCategoryId }}" placeholder="Nhập ID danh mục"
+                                       class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-gray-100">
+                        <a href="{{ route('receipts.scan') }}"
+                           class="px-5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm font-semibold transition">
+                            Quét lại
+                        </a>
+
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
+                            Lưu giao dịch
+                        </button>
+                    </div>
+                </form>
             </div>
-        @endif
-
-        <div class="card">
-            <form action="{{ route('transactions.store') }}" method="POST">
-                @csrf
-
-                <div class="grid-2">
-                    <div class="field">
-                        <label for="type">Loại giao dịch</label>
-                        <select id="type" name="type" required>
-                            <option value="expense" @selected($defaultType === 'expense')>Chi tiêu (expense)</option>
-                            <option value="income" @selected($defaultType === 'income')>Thu nhập (income)</option>
-                        </select>
-                    </div>
-
-                    <div class="field">
-                        <label for="amount">Số tiền</label>
-                        <input id="amount" name="amount" type="number" step="any" min="1" value="{{ $defaultAmount }}" required>
-                    </div>
-                </div>
-
-                <div class="grid-2">
-                    <div class="field">
-                        <label for="transaction_date">Ngày giao dịch</label>
-                        <input id="transaction_date" name="transaction_date" type="date" value="{{ $defaultDate }}" required>
-                    </div>
-
-                    <div class="field">
-                        <label for="note">Ghi chú</label>
-                        <input id="note" name="note" type="text" value="{{ $defaultNote }}">
-                    </div>
-                </div>
-
-                <div class="grid-2">
-                    <div class="field">
-                        <label for="wallet_id">Ví (wallet_id)</label>
-                        <input id="wallet_id" name="wallet_id" type="number" min="1" value="{{ $defaultWalletId }}">
-                    </div>
-
-                    <div class="field">
-                        <label for="category_id">Danh mục (category_id)</label>
-                        <input id="category_id" name="category_id" type="number" min="1" value="{{ $defaultCategoryId }}">
-                    </div>
-                </div>
-
-                <div class="actions">
-                    <a class="back-link" href="{{ url('/receipts/scan') }}">Quét lại</a>
-                    <button type="submit" class="submit-btn">Lưu giao dịch</button>
-                </div>
-            </form>
         </div>
     </div>
-</body>
-</html>
+</x-app-layout>
