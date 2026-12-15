@@ -14,7 +14,57 @@
         </div>
     </x-slot>
 
-    @php $fmt = fn ($n) => number_format((float) $n, 0, ',', '.') . ' ₫'; @endphp
+    @php
+        $fmt = fn ($n) => number_format((float) $n, 0, ',', '.') . ' VND';
+
+        // ===== Tự tạo 3 danh mục Thu nhập nếu tài khoản chưa có =====
+        try {
+            $catCols = \Illuminate\Support\Facades\Schema::getColumnListing('categories');
+            $existingNames = \Illuminate\Support\Facades\DB::table('categories')
+                ->where('user_id', auth()->id())
+                ->pluck('name')
+                ->map(fn ($n) => mb_strtolower(trim((string) $n)))
+                ->all();
+
+            foreach (['Lương', 'Thưởng', 'Thu nhập khác'] as $i => $incomeName) {
+                if (in_array(mb_strtolower($incomeName), $existingNames, true)) {
+                    continue;
+                }
+                $row = ['user_id' => auth()->id(), 'name' => $incomeName, 'type' => 'income'];
+                if (in_array('color', $catCols))      $row['color'] = '#10b981';
+                if (in_array('is_active', $catCols))  $row['is_active'] = 1;
+                if (in_array('sort_order', $catCols)) $row['sort_order'] = $i;
+                if (in_array('created_at', $catCols)) $row['created_at'] = now();
+                if (in_array('updated_at', $catCols)) $row['updated_at'] = now();
+                \Illuminate\Support\Facades\DB::table('categories')->insert($row);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Auto-create income categories failed: ' . $e->getMessage());
+        }
+
+        // Danh sách ví và danh mục cho 2 ô chọn
+        $walletList = \App\Models\Wallet::where('user_id', auth()->id())->orderBy('name')->get();
+
+        $catQ = \App\Models\Category::where('user_id', auth()->id());
+        if (\Illuminate\Support\Facades\Schema::hasColumn('categories', 'is_active')) {
+            $catQ->where('is_active', true);
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('categories', 'sort_order')) {
+            $catQ->orderBy('sort_order');
+        }
+        $categoryList = $catQ->orderBy('name')->get();
+
+        // Nhận ra danh mục Thu nhập theo cột type HOẶC theo tên
+        $incomeNames = ['lương', 'thưởng', 'thu nhập khác'];
+        $kindOf = function ($c) use ($incomeNames) {
+            $t = mb_strtolower(trim((string) ($c->type ?? '')));
+            $n = mb_strtolower(trim((string) ($c->name ?? '')));
+            if (in_array($t, ['income', 'thu', 'thu nhập'], true) || in_array($n, $incomeNames, true)) {
+                return 'income';
+            }
+            return 'expense';
+        };
+    @endphp
 
     <div class="min-h-screen bg-gradient-to-br from-orange-50 via-white to-indigo-50 py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
@@ -52,7 +102,7 @@
                             </div>
 
                             <div>
-                                <label for="amount" class="mb-1 block text-sm font-medium text-gray-700">Số tiền (₫)</label>
+                                <label for="amount" class="mb-1 block text-sm font-medium text-gray-700">Số tiền (VND)</label>
                                 <input id="amount" name="amount" type="number" min="1" step="1" required value="{{ old('amount') }}" placeholder="VD: 2000000"
                                        class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                             </div>
@@ -89,14 +139,28 @@
 
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label for="wallet_id" class="mb-1 block text-sm font-medium text-gray-700">Ví (ID)</label>
-                                    <input id="wallet_id" name="wallet_id" type="number" min="1" value="{{ old('wallet_id') }}"
-                                           class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                    <label for="wallet_id" class="mb-1 block text-sm font-medium text-gray-700">Ví</label>
+                                    <select id="wallet_id" name="wallet_id" required
+                                            class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                        <option value="">-- Chọn ví --</option>
+                                        @foreach ($walletList as $w)
+                                            <option value="{{ $w->id }}" {{ old('wallet_id') == $w->id ? 'selected' : '' }}>
+                                                {{ $w->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                 </div>
                                 <div>
-                                    <label for="category_id" class="mb-1 block text-sm font-medium text-gray-700">Danh mục (ID)</label>
-                                    <input id="category_id" name="category_id" type="number" min="1" value="{{ old('category_id') }}"
-                                           class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                    <label for="category_id" class="mb-1 block text-sm font-medium text-gray-700">Danh mục</label>
+                                    <select id="category_id" name="category_id" required
+                                            class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                        <option value="">-- Chọn danh mục --</option>
+                                        @foreach ($categoryList as $c)
+                                            <option value="{{ $c->id }}" data-type="{{ $kindOf($c) }}" {{ old('category_id') == $c->id ? 'selected' : '' }}>
+                                                {{ $c->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
 
@@ -164,4 +228,30 @@
             </div>
         </div>
     </div>
+
+    {{-- Lọc danh mục theo tab Chi tiêu / Thu nhập --}}
+    <script>
+        (function () {
+            var catSelect = document.getElementById('category_id');
+            var radios = document.querySelectorAll('input[name="type"]');
+
+            function filterCategories() {
+                var checked = document.querySelector('input[name="type"]:checked');
+                var type = checked ? checked.value : null;
+
+                Array.prototype.forEach.call(catSelect.options, function (o) {
+                    if (!o.value) return;
+                    var show = !type || o.dataset.type === type;
+                    o.hidden = !show;
+                    o.disabled = !show;
+                });
+
+                var sel = catSelect.options[catSelect.selectedIndex];
+                if (sel && sel.disabled) catSelect.value = '';
+            }
+
+            radios.forEach(function (r) { r.addEventListener('change', filterCategories); });
+            filterCategories();
+        })();
+    </script>
 </x-app-layout>
