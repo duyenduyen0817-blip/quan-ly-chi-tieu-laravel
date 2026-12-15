@@ -6,7 +6,47 @@
         </div>
     </x-slot>
 
-    @php $fmt = fn ($n) => number_format((float) $n, 0, ',', '.') . ' ₫'; @endphp
+    @php
+        $fmt = fn ($n) => number_format((float) $n, 0, ',', '.') . ' VND';
+
+        // ===== Lấy danh mục Chi đang dùng (đọc thẳng bảng, có bắt lỗi) =====
+        $categories = collect();
+        $nameCol = 'name';
+        try {
+            $cols = \Illuminate\Support\Facades\Schema::getColumnListing('categories');
+            $nameCol = collect(['name', 'title', 'ten', 'label'])->first(fn ($c) => in_array($c, $cols)) ?? 'name';
+
+            $q = \Illuminate\Support\Facades\DB::table('categories');
+
+            if (in_array('user_id', $cols)) {
+                $q->where(function ($w) {
+                    $w->where('user_id', auth()->id())->orWhereNull('user_id');
+                });
+            }
+
+            $typeCol = collect(['type', 'kind'])->first(fn ($c) => in_array($c, $cols));
+            if ($typeCol) {
+                $refType = \Illuminate\Support\Facades\DB::table('categories')
+                    ->where($nameCol, 'Ăn uống')->value($typeCol);
+                if ($refType !== null) {
+                    $q->where($typeCol, $refType);
+                }
+            }
+
+            foreach (['is_active', 'active'] as $c) {
+                if (in_array($c, $cols)) { $q->where($c, 1); break; }
+            }
+
+            foreach (['sort_order', 'position', 'order'] as $c) {
+                if (in_array($c, $cols)) { $q->orderBy($c); break; }
+            }
+
+            $categories = $q->orderBy($nameCol)->get();
+        } catch (\Throwable $e) {
+            $categories = collect();
+            \Illuminate\Support\Facades\Log::warning('Budget categories load failed: ' . $e->getMessage());
+        }
+    @endphp
 
     <div class="min-h-screen bg-gradient-to-br from-orange-50 via-white to-indigo-50 py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
@@ -40,22 +80,29 @@
                 <div class="lg:col-span-2">
                     <div class="rounded-2xl bg-white p-6 shadow-md ring-1 ring-gray-100">
                         <h3 class="mb-4 text-lg font-bold text-gray-800">➕ Đặt ngân sách</h3>
-                        <form action="{{ route('budgets.store') }}" method="POST" class="space-y-4">
+                        <form id="budget-form" action="{{ route('budgets.store') }}" method="POST" class="space-y-4">
                             @csrf
                             <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
 
                             <div>
-                                <label for="category_id" class="mb-1 block text-sm font-medium text-gray-700">Danh mục (ID)</label>
-                                <input id="category_id" name="category_id" type="number" min="1" value="{{ old('category_id') }}"
-                                       placeholder="Để trống = ngân sách tổng chi tiêu"
-                                       class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <label for="category_id" class="mb-1 block text-sm font-medium text-gray-700">Danh mục</label>
+                                <select id="category_id" name="category_id"
+                                        class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                    <option value="">Tổng chi tiêu (tất cả danh mục)</option>
+                                    @foreach ($categories as $category)
+                                        <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                                            {{ $category->{$nameCol} }}
+                                        </option>
+                                    @endforeach
+                                </select>
                                 <p class="mt-1 text-xs text-gray-400">Đặt lại cùng danh mục sẽ cập nhật số tiền cũ.</p>
                             </div>
 
                             <div>
-                                <label for="amount" class="mb-1 block text-sm font-medium text-gray-700">Hạn mức (₫)</label>
-                                <input id="amount" name="amount" type="number" min="1" step="1" required value="{{ old('amount') }}"
-                                       placeholder="VD: 3000000"
+                                <label for="amount" class="mb-1 block text-sm font-medium text-gray-700">Hạn mức (VND)</label>
+                                <input id="amount" name="amount" type="text" inputmode="numeric" autocomplete="off" required
+                                       value="{{ old('amount') }}"
+                                       placeholder="Nhập số tiền, VD: 3000000"
                                        class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                             </div>
 
@@ -123,4 +170,26 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            var form = document.getElementById('budget-form');
+            var amount = document.getElementById('amount');
+
+            function format(v) {
+                var digits = v.replace(/\D/g, '');
+                return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+            }
+
+            amount.value = format(amount.value);
+            amount.addEventListener('input', function () {
+                amount.value = format(amount.value);
+            });
+
+            // Bỏ dấu chấm trước khi gửi để server nhận số thuần
+            form.addEventListener('submit', function () {
+                amount.value = amount.value.replace(/\D/g, '');
+            });
+        })();
+    </script>
 </x-app-layout>

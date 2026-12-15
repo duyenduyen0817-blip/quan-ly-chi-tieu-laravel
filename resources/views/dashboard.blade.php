@@ -23,7 +23,7 @@
     </x-slot>
 
     @php
-        $fmt = fn ($n) => number_format((float) $n, 0, ',', '.') . ' ₫';
+        $fmt = fn ($n) => number_format((float) $n, 0, ',', '.') . ' VND';
         $balance = $totalIncome - $totalExpense;
     @endphp
 
@@ -128,96 +128,31 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+            {{-- DANH SÁCH GIAO DỊCH TRONG THÁNG --}}
+            <div class="rounded-2xl bg-white p-6 shadow-md ring-1 ring-gray-100">
+                <h3 class="mb-4 text-lg font-bold text-gray-800">🧾 Giao dịch tháng {{ $month->format('m/Y') }}</h3>
 
-                {{-- FORM NHẬP (giữ nguyên route và tên trường của bạn) --}}
-                <div class="lg:col-span-2">
-                    <div class="rounded-2xl bg-white p-6 shadow-md ring-1 ring-gray-100">
-                        <h3 class="mb-4 text-lg font-bold text-gray-800">➕ Thêm giao dịch mới</h3>
-
-                        <form action="{{ route('transactions.store') }}" method="POST" class="space-y-4">
-                            @csrf
-                            <input type="hidden" name="redirect_to" value="dashboard">
-
-                            <div class="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="type" value="expense" class="peer sr-only" @checked(old('type', 'expense') === 'expense')>
-                                    <div class="rounded-lg py-2 text-center text-sm font-semibold text-gray-600 transition peer-checked:bg-rose-500 peer-checked:text-white peer-checked:shadow">Chi tiêu</div>
-                                </label>
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="type" value="income" class="peer sr-only" @checked(old('type') === 'income')>
-                                    <div class="rounded-lg py-2 text-center text-sm font-semibold text-gray-600 transition peer-checked:bg-emerald-500 peer-checked:text-white peer-checked:shadow">Thu nhập</div>
-                                </label>
+                @forelse ($transactions as $t)
+                    <div class="flex items-center justify-between border-b border-gray-100 py-3 last:border-0">
+                        <div class="flex items-center gap-3">
+                            <div class="flex h-10 w-10 items-center justify-center rounded-full text-lg {{ $t->type === 'income' ? 'bg-emerald-100' : 'bg-rose-100' }}">
+                                {{ $t->type === 'income' ? '⬆️' : '⬇️' }}
                             </div>
-
                             <div>
-                                <label for="amount" class="mb-1 block text-sm font-medium text-gray-700">Số tiền (₫)</label>
-                                <input id="amount" name="amount" type="number" step="1" min="1" required value="{{ old('amount') }}" placeholder="VD: 50000"
-                                       class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <p class="text-sm font-semibold text-gray-800">{{ $t->note ?: 'Không có ghi chú' }}</p>
+                                <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($t->transaction_date)->format('d/m/Y') }}</p>
                             </div>
-
-                            <div>
-                                <label for="transaction_date" class="mb-1 block text-sm font-medium text-gray-700">Ngày giao dịch</label>
-                                <input id="transaction_date" name="transaction_date" type="date" required
-                                       value="{{ old('transaction_date', now('Asia/Ho_Chi_Minh')->toDateString()) }}"
-                                       class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            </div>
-
-                            <div>
-                                <label for="note" class="mb-1 block text-sm font-medium text-gray-700">Ghi chú</label>
-                                <input id="note" name="note" type="text" value="{{ old('note') }}" placeholder="VD: Ăn trưa, đổ xăng..."
-                                       class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label for="wallet_id" class="mb-1 block text-sm font-medium text-gray-700">Ví (ID)</label>
-                                    <input id="wallet_id" name="wallet_id" type="number" min="1" value="{{ old('wallet_id') }}"
-                                           class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                </div>
-                                <div>
-                                    <label for="category_id" class="mb-1 block text-sm font-medium text-gray-700">Danh mục (ID)</label>
-                                    <input id="category_id" name="category_id" type="number" min="1" value="{{ old('category_id') }}"
-                                           class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                </div>
-                            </div>
-
-                            <button type="submit"
-                                    class="w-full rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-90">
-                                Lưu giao dịch
-                            </button>
-                        </form>
+                        </div>
+                        <p class="text-sm font-bold {{ $t->type === 'income' ? 'text-emerald-600' : 'text-rose-600' }}">
+                            {{ $t->type === 'income' ? '+' : '-' }}{{ $fmt($t->amount) }}
+                        </p>
                     </div>
-                </div>
-
-                {{-- DANH SÁCH GIAO DỊCH TRONG THÁNG --}}
-                <div class="lg:col-span-3">
-                    <div class="rounded-2xl bg-white p-6 shadow-md ring-1 ring-gray-100">
-                        <h3 class="mb-4 text-lg font-bold text-gray-800">🧾 Giao dịch tháng {{ $month->format('m/Y') }}</h3>
-
-                        @forelse ($transactions as $t)
-                            <div class="flex items-center justify-between border-b border-gray-100 py-3 last:border-0">
-                                <div class="flex items-center gap-3">
-                                    <div class="flex h-10 w-10 items-center justify-center rounded-full text-lg {{ $t->type === 'income' ? 'bg-emerald-100' : 'bg-rose-100' }}">
-                                        {{ $t->type === 'income' ? '⬆️' : '⬇️' }}
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-semibold text-gray-800">{{ $t->note ?: 'Không có ghi chú' }}</p>
-                                        <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($t->transaction_date)->format('d/m/Y') }}</p>
-                                    </div>
-                                </div>
-                                <p class="text-sm font-bold {{ $t->type === 'income' ? 'text-emerald-600' : 'text-rose-600' }}">
-                                    {{ $t->type === 'income' ? '+' : '-' }}{{ $fmt($t->amount) }}
-                                </p>
-                            </div>
-                        @empty
-                            <div class="py-12 text-center text-gray-400">
-                                <p class="text-4xl">📭</p>
-                                <p class="mt-2 text-sm">Tháng này chưa có giao dịch. Hãy thêm giao dịch đầu tiên!</p>
-                            </div>
-                        @endforelse
+                @empty
+                    <div class="py-12 text-center text-gray-400">
+                        <p class="text-4xl">📭</p>
+                        <p class="mt-2 text-sm">Tháng này chưa có giao dịch.</p>
                     </div>
-                </div>
+                @endforelse
             </div>
         </div>
     </div>
@@ -226,7 +161,7 @@
     <script>
         const chartData = @json($chart);
         const categoryData = @json($categoryData);
-        const vnd = (v) => new Intl.NumberFormat('vi-VN').format(v) + ' ₫';
+        const vnd = (v) => new Intl.NumberFormat('vi-VN').format(v) + ' VND';
 
         new Chart(document.getElementById('trendChart'), {
             type: 'bar',
