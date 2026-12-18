@@ -9,7 +9,7 @@
     @php
         $fmt = fn ($n) => number_format((float) $n, 0, ',', '.') . ' VND';
 
-        // ===== Lấy danh mục Chi đang dùng (đọc thẳng bảng, có bắt lỗi) =====
+        // Lấy danh mục Chi đang dùng (lọc cứng type = 'expense', có fallback an toàn)
         $categories = collect();
         $nameCol = 'name';
         try {
@@ -26,11 +26,7 @@
 
             $typeCol = collect(['type', 'kind'])->first(fn ($c) => in_array($c, $cols));
             if ($typeCol) {
-                $refType = \Illuminate\Support\Facades\DB::table('categories')
-                    ->where($nameCol, 'Ăn uống')->value($typeCol);
-                if ($refType !== null) {
-                    $q->where($typeCol, $refType);
-                }
+                $q->where($typeCol, 'expense');
             }
 
             foreach (['is_active', 'active'] as $c) {
@@ -51,8 +47,10 @@
     <div class="min-h-screen bg-gradient-to-br from-orange-50 via-white to-indigo-50 py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
 
-            @if (session('status'))
-                <div class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ session('status') }}</div>
+            @if (session('success') || session('status'))
+                <div class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+                    {{ session('success') ?? session('status') }}
+                </div>
             @endif
             @if ($errors->any())
                 <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -85,7 +83,7 @@
                             <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
 
                             <div>
-                                <label for="category_id" class="mb-1 block text-sm font-medium text-gray-700">Danh mục</label>
+                                <label for="category_id" class="mb-1 block text-sm font-medium text-gray-700">Danh mục chi tiêu</label>
                                 <select id="category_id" name="category_id"
                                         class="w-full rounded-xl border-gray-200 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                                     <option value="">Tổng chi tiêu (tất cả danh mục)</option>
@@ -95,7 +93,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <p class="mt-1 text-xs text-gray-400">Đặt lại cùng danh mục sẽ cập nhật số tiền cũ.</p>
+                                <p class="mt-1 text-xs text-gray-400">Chỉ hiển thị danh mục chi tiêu. Đặt lại cùng danh mục sẽ cập nhật số tiền cũ.</p>
                             </div>
 
                             <div>
@@ -186,7 +184,6 @@
                 amount.value = format(amount.value);
             });
 
-            // Bỏ dấu chấm trước khi gửi để server nhận số thuần
             form.addEventListener('submit', function () {
                 amount.value = amount.value.replace(/\D/g, '');
             });

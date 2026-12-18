@@ -10,60 +10,75 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TransactionController extends Controller
 {
-    // Hien thi danh sach giao dich
+    // Hiển thị danh sách giao dịch
     public function index(): View
     {
+        $userId = Auth::id();
+
         $transactions = Transaction::with(['wallet', 'toWallet', 'category'])
-            ->where('user_id', Auth::id())
-            ->orderBy('transaction_date', 'desc')
+            ->where('user_id', $userId)
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id')
             ->get();
 
-        $wallets = Wallet::where('user_id', Auth::id())->get();
-        $categories = Category::where('user_id', Auth::id())->get();
-
-        return view('transactions.index', compact('transactions', 'wallets', 'categories'));
+        return view('transactions.index', compact('transactions'));
     }
 
-    // Form them giao dich (co the lay du lieu nhap tu OCR hoa don)
+    // Form thêm giao dịch (có thể lấy dữ liệu nháp từ OCR hóa đơn)
     public function create(Request $request): View
     {
+        $userId = Auth::id();
         $draft = $request->session()->get('ocr_transaction_draft');
 
         return view('transactions.create', [
             'draft' => is_array($draft) ? $draft : null,
-            'wallets' => Wallet::where('user_id', Auth::id())->get(),
-            'categories' => Category::where('user_id', Auth::id())->get(),
+            'wallets' => Wallet::where('user_id', $userId)->orderBy('name')->get(),
+            'categories' => Category::where('user_id', $userId)->orderBy('name')->get(),
         ]);
     }
 
-    // Them giao dich va cap nhat so du
+    // Thêm giao dịch và cập nhật số dư
     public function store(Request $request): RedirectResponse
     {
+        $userId = Auth::id();
+
         $data = $request->validate([
             'type' => 'required|in:income,expense,transfer',
-            'wallet_id' => 'nullable|integer',
-            'to_wallet_id' => 'nullable|integer',
-            'category_id' => 'nullable|integer',
-            'amount' => 'required|numeric|min:0.01',
+            'wallet_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('wallets', 'id')->where(fn ($q) => $q->where('user_id', $userId)),
+            ],
+            'to_wallet_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('wallets', 'id')->where(fn ($q) => $q->where('user_id', $userId)),
+            ],
+            'category_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('categories', 'id')->where(fn ($q) => $q->where('user_id', $userId)),
+            ],
+            'amount' => 'required|numeric|min:1',
             'transaction_date' => 'required|date',
             'note' => 'nullable|string|max:1000',
         ]);
 
         try {
-            DB::transaction(function () use ($data) {
-                // Neu khong chon vi thi dung vi dau tien cua nguoi dung
-                $walletQuery = Wallet::where('user_id', Auth::id())->lockForUpdate();
+            DB::transaction(function () use ($data, $userId) {
+                $walletQuery = Wallet::where('user_id', $userId)->lockForUpdate();
 
                 $wallet = !empty($data['wallet_id'])
                     ? $walletQuery->findOrFail($data['wallet_id'])
                     : $walletQuery->orderBy('id')->first();
 
                 if (!$wallet) {
-                    throw new \Exception('Ban chua co vi nao, vui long tao vi truoc!');
+                    throw new \RuntimeException('Bạn chưa có ví nào, vui lòng tạo ví trước.');
                 }
 
                 $amount = $data['amount'];
@@ -74,37 +89,33 @@ class TransactionController extends Controller
 
                 if ($data['type'] === 'expense') {
                     if ($wallet->balance < $amount) {
-                        throw new \Exception('So du vi khong du de chi tieu!');
+                        throw new \RuntimeException('Số dư ví không đủ để chi tiêu.');
                     }
                     $wallet->decrement('balance', $amount);
                 }
 
                 if ($data['type'] === 'transfer') {
                     if (empty($data['to_wallet_id'])) {
-                        throw new \Exception('Vui long chon vi nhan!');
+                        throw new \RuntimeException('Vui lòng chọn ví nhận.');
                     }
 
-                    $toWallet = Wallet::where('user_id', Auth::id())
+                    $toWallet = Wallet::where('user_id', $userId)
                         ->lockForUpdate()
                         ->findOrFail($data['to_wallet_id']);
 
                     if ($wallet->id === $toWallet->id) {
-                        throw new \Exception('Vi gui va vi nhan phai khac nhau!');
+                        throw new \RuntimeException('Ví gửi và ví nhận phải khác nhau.');
                     }
                     if ($wallet->balance < $amount) {
-                        throw new \Exception('So du vi khong du de chuyen!');
+                        throw new \RuntimeException('Số dư ví không đủ để chuyển.');
                     }
 
                     $wallet->decrement('balance', $amount);
                     $toWallet->increment('balance', $amount);
                 }
 
-                if (!empty($data['category_id'])) {
-                    Category::where('user_id', Auth::id())->findOrFail($data['category_id']);
-                }
-
                 Transaction::create([
-                    'user_id' => Auth::id(),
+                    'user_id' => $userId,
                     'wallet_id' => $wallet->id,
                     'to_wallet_id' => $data['type'] === 'transfer' ? $data['to_wallet_id'] : null,
                     'category_id' => $data['type'] === 'transfer' ? null : ($data['category_id'] ?? null),
@@ -114,13 +125,12 @@ class TransactionController extends Controller
                     'note' => $data['note'] ?? null,
                 ]);
             });
-        } catch (\Exception $e) {
+        } catch (\RuntimeException $e) {
             return back()->withInput()->withErrors(['amount' => $e->getMessage()]);
         }
 
         $request->session()->forget('ocr_transaction_draft');
 
-        // Nhap tu Dashboard thi quay ve Dashboard (mo dung thang cua giao dich vua luu)
         if ($request->input('redirect_to') === 'dashboard') {
             return redirect()
                 ->route('dashboard', ['month' => Carbon::parse($data['transaction_date'])->format('Y-m')])
@@ -128,6 +138,6 @@ class TransactionController extends Controller
         }
 
         return redirect()->route('transactions.index')
-            ->with('success', 'Them giao dich thanh cong!');
+            ->with('status', 'Đã lưu giao dịch thành công.');
     }
 }

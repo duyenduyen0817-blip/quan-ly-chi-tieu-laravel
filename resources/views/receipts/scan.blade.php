@@ -19,14 +19,14 @@
                         Quét hóa đơn bằng OCR
                     </h2>
                     <p class="text-sm text-gray-500">
-                        Tải ảnh hóa đơn, bóc tách tự động và chuyển nhanh sang form giao dịch
+                        Tải ảnh hóa đơn, bóc tách tự động và lưu trực tiếp thành giao dịch
                     </p>
                 </div>
             </div>
 
-            <a href="{{ route('transactions.create') }}"
+            <a href="{{ route('transactions.index') }}"
                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
-                <span>Tới form tạo giao dịch →</span>
+                <span>Danh sách giao dịch →</span>
             </a>
         </div>
     </x-slot>
@@ -70,7 +70,7 @@
             @if (is_array($draft))
                 <div class="rounded-2xl bg-gradient-to-r from-sky-50 to-indigo-50 border border-sky-200 px-5 py-4 text-sm text-sky-950 shadow-sm space-y-1">
                     <div class="font-bold text-sky-900">
-                        ✨ Dữ liệu nháp giao dịch đã lưu trong session (ocr_transaction_draft):
+                        Dữ liệu nháp giao dịch đã lưu trong session (ocr_transaction_draft):
                     </div>
                     <div>Loại giao dịch (type): <strong>{{ $draft['type'] ?? 'expense' }}</strong></div>
                     <div>Số tiền (amount): <strong class="text-rose-600">{{ number_format((int) ($draft['amount'] ?? 0), 0, ',', '.') }} đ</strong></div>
@@ -127,7 +127,7 @@
                     </div>
                 </div>
 
-                <!-- Bước 2: Kiểm tra & chỉnh sửa thông tin giao dịch -->
+                <!-- Bước 2: Kiểm tra & lưu giao dịch trực tiếp -->
                 <div class="bg-white rounded-2xl border border-gray-200/80 shadow-md overflow-hidden flex flex-col">
                     <div class="h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
                     <div class="p-6 sm:p-7 flex-1">
@@ -135,23 +135,44 @@
                             <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">
                                 2
                             </span>
-                            <h3 class="text-lg font-bold text-gray-900">Kiểm tra &amp; chỉnh sửa thông tin giao dịch</h3>
+                            <h3 class="text-lg font-bold text-gray-900">Kiểm tra &amp; lưu giao dịch</h3>
                         </div>
                         <p class="text-sm text-gray-500 mb-5">
-                            Dữ liệu dưới đây được bóc tách tự động bằng Regex (hoặc bạn có thể nhập tay trực tiếp nếu OCR chưa chuẩn).
+                            Dữ liệu dưới đây được bóc tách tự động bằng OCR (hoặc bạn có thể chỉnh sửa trước khi lưu thẳng).
                         </p>
 
-                        <form method="POST" action="{{ route('receipts.prepare-transaction') }}" class="space-y-4">
+                        <form method="POST" action="{{ route('receipts.store-transaction') }}" class="space-y-4">
                             @csrf
 
                             <div>
+                                <label for="type" class="block text-sm font-bold text-gray-700 mb-1.5">
+                                    Loại giao dịch
+                                </label>
+                                <select
+                                    id="type"
+                                    name="type"
+                                    class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-2.5 px-3.5 shadow-sm"
+                                >
+                                    <option value="expense" @selected(old('type', $extracted['type'] ?? 'expense') === 'expense')>
+                                        Chi tiêu (expense)
+                                    </option>
+                                    <option value="income" @selected(old('type', $extracted['type'] ?? 'expense') === 'income')>
+                                        Thu nhập (income)
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div>
                                 <label for="amount" class="block text-sm font-bold text-gray-700 mb-1.5">
-                                    Tổng số tiền (VNĐ)
+                                    Tổng số tiền (VND)
                                 </label>
                                 <input
                                     id="amount"
                                     name="amount"
                                     type="number"
+                                    min="1"
+                                    step="1"
+                                    required
                                     value="{{ old('amount', $extracted['amount'] ?? '') }}"
                                     placeholder="Ví dụ: 125000"
                                     class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-2.5 px-3.5 shadow-sm font-semibold"
@@ -166,6 +187,7 @@
                                     id="transaction_date"
                                     name="transaction_date"
                                     type="date"
+                                    required
                                     value="{{ old('transaction_date', $extracted['transaction_date'] ?? now('Asia/Ho_Chi_Minh')->toDateString()) }}"
                                     class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-2.5 px-3.5 shadow-sm"
                                 >
@@ -179,16 +201,24 @@
                                     id="description"
                                     name="description"
                                     type="text"
+                                    maxlength="255"
                                     value="{{ old('description', $extracted['description'] ?? '') }}"
                                     placeholder="Nhập nội dung chi tiêu"
                                     class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-2.5 px-3.5 shadow-sm"
                                 >
                             </div>
 
-                            <button type="submit"
-                                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
-                                Chuẩn bị dữ liệu giao dịch
-                            </button>
+                            <div class="flex flex-wrap items-center gap-3 pt-1">
+                                <button type="submit"
+                                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
+                                    Lưu giao dịch ngay
+                                </button>
+
+                                <a href="{{ route('transactions.index') }}"
+                                   class="inline-flex items-center px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+                                    Xem danh sách giao dịch
+                                </a>
+                            </div>
                         </form>
 
                         @if (session('raw_text'))

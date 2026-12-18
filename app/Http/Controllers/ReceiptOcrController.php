@@ -2,27 +2,31 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Transaction;
+use App\Models\Wallet;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use RuntimeException;
 use Throwable;
 
 class ReceiptOcrController extends Controller
 {
     private const TIMEZONE = 'Asia/Ho_Chi_Minh';
 
-    /** Số tiền hợp lệ của một hóa đơn (VNĐ). */
+    /** Số tiền hợp lệ của một hóa đơn (VND). */
     private const MIN_AMOUNT = 1000;
     private const MAX_AMOUNT = 10000000000;
 
     /**
-     * Số tiền kiểu VNĐ: "150.000", "1,250,000", "150000" (4-9 chữ số liền), kèm phần lẻ ",00" nếu có.
+     * Số tiền kiểu VND: "150.000", "1,250,000", "150000" (4-9 chữ số liền), kèm phần lẻ ",00" nếu có.
      * Không khớp khi nằm trong ngày tháng (05/12/2026, 2026-12-05) hoặc chuỗi số dài (SĐT, mã vạch).
      */
     private const MONEY_PATTERN = '/(?<![\d\/\-.,])(\d{1,3}(?:[.,]\d{3})+|\d{4,9})(?:[.,]\d{1,2})?(?![\d\/\-])/u';
@@ -161,29 +165,94 @@ class ReceiptOcrController extends Controller
         ]);
     }
 
-    public function prepareTransaction(Request $request): RedirectResponse
+    public function storeTransaction(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'amount' => ['required', 'numeric', 'min:'.self::MIN_AMOUNT, 'max:'.self::MAX_AMOUNT],
-            'transaction_date' => ['required', 'date'],
-            'description' => ['nullable', 'string', 'max:1000'],
-        ], [
-            'amount.required' => 'Vui lòng nhập số tiền giao dịch.',
-            'amount.numeric' => 'Số tiền giao dịch phải là dạng số.',
-            'amount.min' => 'Số tiền giao dịch tối thiểu là '.number_format(self::MIN_AMOUNT, 0, ',', '.').'đ.',
-            'amount.max' => 'Số tiền giao dịch vượt quá giới hạn cho phép.',
-            'transaction_date.required' => 'Vui lòng chọn ngày giao dịch.',
-            'transaction_date.date' => 'Ngày giao dịch không hợp lệ.',
-            'description.max' => 'Nội dung ghi chú tối đa 1000 ký tự.',
+        $validated = $request->validate(
+            array_merge(
+                ['type' => ['required', 'in:expense,income']],
+                $this->transactionPayloadRules()
+            ),
+            array_merge(
+                [
+                    'type.required' => 'Vui lòng chọn loại giao dịch.',
+                    'type.in' => 'Loại giao dịch không hợp lệ.',
+                ],
+                $this->transactionPayloadMessages()
+            )
+        );
+
+        [$amountValue, $transactionDate, $note] = $this->normalizeTransactionPayload($validated);
+        $userId = (int) $request->user()->id;
+
+        try {
+            DB::transaction(function () use ($userId, $validated, $amountValue, $transactionDate, $note): void {
+                $wallet = Wallet::where('user_id', $userId)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $wallet) {
+                    throw new RuntimeException('NO_WALLET');
+                }
+
+                if ($validated['type'] === 'expense' && (int) $wallet->balance < $amountValue) {
+                    throw new RuntimeException('INSUFFICIENT_BALANCE');
+                }
+
+                Transaction::create([
+                    'user_id' => $userId,
+                    'wallet_id' => $wallet->id,
+                    'type' => $validated['type'],
+                    'amount' => $amountValue,
+                    'transaction_date' => $transactionDate,
+                    // Đối chiếu lại $fillable / migration bảng transactions: đổi thành 'description' nếu không có cột 'note'.
+                    'note' => $note,
+                ]);
+
+                if ($validated['type'] === 'expense') {
+                    $wallet->decrement('balance', $amountValue);
+                } else {
+                    $wallet->increment('balance', $amountValue);
+                }
+            });
+        } catch (RuntimeException $e) {
+            if ($e->getMessage() === 'NO_WALLET') {
+                return redirect()
+                    ->route('wallets.index')
+                    ->withInput()
+                    ->with('warning', 'Bạn chưa có ví nào. Hãy tạo ví trước khi lưu giao dịch từ hóa đơn.');
+            }
+
+            if ($e->getMessage() === 'INSUFFICIENT_BALANCE') {
+                return back()
+                    ->withInput()
+                    ->with('warning', 'Số dư ví không đủ cho khoản chi này. Vui lòng kiểm tra lại số tiền hoặc ví.');
+            }
+
+            throw $e;
+        }
+
+        $request->session()->forget([
+            'extracted',
+            'ocr_transaction_draft',
+            'ocr_draft',
+            'raw_text',
+            'image_url',
         ]);
 
-        $amountValue = (int) round((float) $validated['amount']);
-        $transactionDate = Carbon::parse($validated['transaction_date'], self::TIMEZONE)->toDateString();
-        $note = trim((string) ($validated['description'] ?? ''));
+        return redirect()
+            ->route('receipts.scan')
+            ->with('status', 'Đã lưu giao dịch từ hóa đơn và cập nhật số dư ví thành công.');
+    }
 
-        if ($note === '') {
-            $note = 'Chi tiêu quét từ hóa đơn';
-        }
+    public function prepareTransaction(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(
+            $this->transactionPayloadRules(),
+            $this->transactionPayloadMessages()
+        );
+
+        [$amountValue, $transactionDate, $note] = $this->normalizeTransactionPayload($validated);
 
         $draft = [
             'type' => 'expense',
@@ -202,6 +271,51 @@ class ReceiptOcrController extends Controller
                 'status',
                 'Đã chuẩn bị dữ liệu giao dịch (type: expense, amount: '.number_format($amountValue, 0, ',', '.').', transaction_date: '.$transactionDate.') vào session để sẵn sàng nối với form giao dịch.'
             );
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function transactionPayloadRules(): array
+    {
+        return [
+            'amount' => ['required', 'numeric', 'min:'.self::MIN_AMOUNT, 'max:'.self::MAX_AMOUNT],
+            'transaction_date' => ['required', 'date'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function transactionPayloadMessages(): array
+    {
+        return [
+            'amount.required' => 'Vui lòng nhập số tiền giao dịch.',
+            'amount.numeric' => 'Số tiền giao dịch phải là dạng số.',
+            'amount.min' => 'Số tiền giao dịch tối thiểu là '.number_format(self::MIN_AMOUNT, 0, ',', '.').'đ.',
+            'amount.max' => 'Số tiền giao dịch vượt quá giới hạn cho phép.',
+            'transaction_date.required' => 'Vui lòng chọn ngày giao dịch.',
+            'transaction_date.date' => 'Ngày giao dịch không hợp lệ.',
+            'description.max' => 'Nội dung ghi chú tối đa 1000 ký tự.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array{0: int, 1: string, 2: string}
+     */
+    private function normalizeTransactionPayload(array $validated): array
+    {
+        $amountValue = (int) round((float) $validated['amount']);
+        $transactionDate = Carbon::parse((string) $validated['transaction_date'], self::TIMEZONE)->toDateString();
+        $note = trim((string) ($validated['description'] ?? ''));
+
+        if ($note === '') {
+            $note = 'Chi tiêu quét từ hóa đơn';
+        }
+
+        return [$amountValue, $transactionDate, $note];
     }
 
     private function fail(?string $imageUrl, string $message): RedirectResponse
@@ -294,7 +408,7 @@ class ReceiptOcrController extends Controller
             }
         }
 
-        // Không có từ khóa: lấy số tiền lớn nhất có dạng tiền rõ ràng (có dấu phân cách hoặc kèm đ/VNĐ).
+        // Không có từ khóa: lấy số tiền lớn nhất có dạng tiền rõ ràng (có dấu phân cách hoặc kèm đ/VN).
         $best = null;
 
         foreach ($lines as $i => $line) {

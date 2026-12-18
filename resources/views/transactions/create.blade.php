@@ -24,15 +24,21 @@
                         Thêm giao dịch
                     </h2>
                     <p class="text-sm text-gray-500">
-                        Ghi nhận khoản thu hoặc chi, cập nhật nhanh từ dữ liệu quét hóa đơn OCR
+                        Ghi nhận khoản thu hoặc chi mới, hỗ trợ điền nhanh từ hóa đơn OCR
                     </p>
                 </div>
             </div>
 
-            <a href="{{ route('receipts.scan') }}"
-               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
-                <span>← Quét hóa đơn OCR</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('transactions.index') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 transition">
+                    <span>← Danh sách giao dịch</span>
+                </a>
+                <a href="{{ route('receipts.scan') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
+                    <span>Quét hóa đơn OCR</span>
+                </a>
+            </div>
         </div>
     </x-slot>
 
@@ -74,14 +80,14 @@
                             </label>
                             <select id="type" name="type" required
                                     class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
-                                <option value="expense" @selected($defaultType === 'expense')>Chi tiêu (expense)</option>
-                                <option value="income" @selected($defaultType === 'income')>Thu nhập (income)</option>
+                                <option value="expense" @selected($defaultType === 'expense')>Chi tiêu</option>
+                                <option value="income" @selected($defaultType === 'income')>Thu nhập</option>
                             </select>
                         </div>
 
                         <div>
                             <label for="amount" class="block text-sm font-bold text-gray-700 mb-2">
-                                Số tiền (VNĐ)
+                                Số tiền (VND)
                             </label>
                             <input id="amount" name="amount" type="number" step="1" min="1"
                                    value="{{ $defaultAmount }}" placeholder="Ví dụ: 125000" required
@@ -119,7 +125,7 @@
                                 @if ($hasWallets)
                                     <button type="button" @click="openWallet()"
                                             class="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-                                        Thêm ví
+                                        + Thêm ví
                                     </button>
                                 @endif
                             </div>
@@ -157,7 +163,7 @@
                                 @if ($hasCategories)
                                     <button type="button" @click="openCategory()"
                                             class="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-                                        Thêm danh mục
+                                        + Thêm danh mục
                                     </button>
                                 @endif
                             </div>
@@ -188,10 +194,17 @@
                     </div>
 
                     <div class="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-gray-100">
-                        <a href="{{ route('receipts.scan') }}"
-                           class="px-5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm font-semibold transition">
-                            Quét lại
-                        </a>
+                        @if (!empty($draftData))
+                            <a href="{{ route('receipts.scan') }}"
+                               class="px-5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm font-semibold transition">
+                                Quét lại
+                            </a>
+                        @else
+                            <a href="{{ route('transactions.index') }}"
+                               class="px-5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm font-semibold transition">
+                                Hủy
+                            </a>
+                        @endif
 
                         <button type="submit"
                                 class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
@@ -227,7 +240,7 @@
                     </div>
 
                     <div>
-                        <label for="quick_wallet_balance" class="block text-sm font-bold text-gray-700 mb-2">Số dư ban đầu (VNĐ)</label>
+                        <label for="quick_wallet_balance" class="block text-sm font-bold text-gray-700 mb-2">Số dư ban đầu (VND)</label>
                         <input id="quick_wallet_balance" type="number" step="1" min="0"
                                x-model="walletBalance" placeholder="0"
                                class="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm py-3 px-3.5 shadow-sm">
@@ -304,7 +317,7 @@
                 catType: 'expense',
                 catError: '',
                 csrf: document.querySelector('meta[name="csrf-token"]')?.content || '',
-                walletStoreUrl: @json(route('wallets.index')),
+                walletStoreUrl: @json(route('wallets.store')),
                 categoryStoreUrl: @json(route('categories.store')),
 
                 ensureCsrf(setError) {

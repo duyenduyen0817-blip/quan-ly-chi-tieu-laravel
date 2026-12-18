@@ -36,6 +36,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/receipts/scan', [ReceiptOcrController::class, 'scan'])->name('receipts.scan.process');
     Route::post('/receipts/prepare-transaction', [ReceiptOcrController::class, 'prepareTransaction'])
         ->name('receipts.prepare-transaction');
+    Route::post('/receipts/store-transaction', [ReceiptOcrController::class, 'storeTransaction'])
+        ->name('receipts.store-transaction');
 
     // Vi
     Route::get('/wallets', [WalletController::class, 'index'])->name('wallets.index');
@@ -43,9 +45,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/wallets/{id}', [WalletController::class, 'update'])->name('wallets.update');
     Route::delete('/wallets/{id}', [WalletController::class, 'destroy'])->name('wallets.destroy');
 
-    // Giao dich
-        // Danh muc
+    // Danh muc
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+
+    // Giao dich
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/create', [TransactionController::class, 'create'])->name('transactions.create');
     Route::post('/transactions', [TransactionController::class, 'store'])->name('transactions.store');
